@@ -92,13 +92,20 @@ def ncb_image(img1: np.ndarray, img2: np.ndarray, size: int = 3) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def otsu_threshold(values: np.ndarray, bins: int = 256) -> float:
-    """Otsu's threshold maximizing the between-class variance."""
+    """Otsu's threshold maximizing the between-class variance.
+
+    Values that are constant, or whose spread is below the floating point
+    resolution needed for ``bins`` distinct histogram bins (e.g. a no-data
+    or saturated region where both images are identical up to rounding),
+    have nothing to separate: the maximum is returned, so ``values > t``
+    selects nothing.
+    """
     v = np.asarray(values, dtype=np.float64).ravel()
     v = v[np.isfinite(v)]
     if v.size == 0:
         return np.inf
-    lo, hi = v.min(), v.max()
-    if hi <= lo:
+    lo, hi = float(v.min()), float(v.max())
+    if not (hi - lo) > 4 * bins * np.spacing(max(abs(lo), abs(hi))):
         return hi
     hist, edges = np.histogram(v, bins=bins, range=(lo, hi))
     centers = 0.5 * (edges[:-1] + edges[1:])

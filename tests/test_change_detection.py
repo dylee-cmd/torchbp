@@ -41,6 +41,15 @@ class TestCommon(unittest.TestCase):
         # Any threshold in the gap between the modes is optimal.
         self.assertLess(((v[:5000] > t).sum() + (v[5000:] <= t).sum()) / v.size, 0.01)
 
+    def test_otsu_degenerate_spread(self):
+        # Spread below the float resolution of 256 bins used to raise
+        # "Too many bins for data range" in np.histogram.
+        for v in (np.array([1e-4, np.nextafter(1e-4, 1)] * 50),
+                  1e6 + np.array([0.0, 1e-9] * 50),
+                  np.full(10, 0.3)):
+            t = otsu_threshold(v)
+            self.assertEqual((v > t).sum(), 0)
+
     def test_slic_covers_image(self):
         rng = np.random.default_rng(2)
         img = rng.random((80, 100)) * 0.1
